@@ -6,6 +6,14 @@ A research-oriented document intelligence assistant designed to retrieve, compar
 
 ![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?style=flat-square) ![Frontend](https://img.shields.io/badge/Frontend-React%20%2F%20TypeScript-3178C6?style=flat-square) ![Database](https://img.shields.io/badge/Database-PostgreSQL%20%2B%20pgvector-4169E1?style=flat-square) ![Release](https://img.shields.io/badge/Release-v1.6.0%20RC-4338CA?style=flat-square)
 
+## Cloud preview
+
+**[Open AdaptiveRAG evidence-search preview](https://adaptiverag-preview.pandeyabhi941.workers.dev/)**
+
+The Cloudflare Worker has been uploaded and its workers.dev route enabled. Public HTTP access has not yet been independently verified. This free-tier preview is a separate, limited application: it ranks text passages in the browser, supports local TXT and pasted text, and fetches two fictional sample sources from Supabase. It does not perform LLM inference, persist personal documents, authenticate users, or run the original Python backend.
+
+Preview source: [cloud-preview/worker.mjs](cloud-preview/worker.mjs). Database migrations: [supabase/migrations](supabase/migrations).
+
 ## Project status
 
 | Item | Status |
@@ -13,12 +21,12 @@ A research-oriented document intelligence assistant designed to retrieve, compar
 | Repository | Public |
 | Source release | v1.6.0 release candidate prepared separately; source upload pending |
 | Local evidence-search mode | Previously integration-tested |
-| Live website | Not deployed yet |
-| Cloudflare | Personal account selected; backend hosting pending |
-| Supabase | Existing project access and database configuration pending |
+| Cloud preview | Worker uploaded and route enabled; public HTTP verification pending |
+| Cloudflare | Preview deployed to personal account; full backend hosting pending |
+| Supabase | Free Mumbai project active; 12 private tables with RLS, pgvector and migrations configured; full app connectivity pending |
 | Real LLM and vector-model runtime | Independent validation pending |
 
-The public demo URL will be added here after the full-stack service is deployed and verified. This repository is being initialized; the application source is not yet present. No scientific benchmark results or production-readiness claims are made.
+The full Python/React source archive remains separate; the cloud preview source and database migrations are now present in this repository. No scientific benchmark results or production-readiness claims are made.
 
 ## Overview
 
@@ -71,7 +79,7 @@ Open `http://127.0.0.1:8000/`. The default mode retrieves evidence without an LL
 
 ## Deployment plan
 
-Cloudflare will provide the public HTTPS entry point. The existing Python parser, durable worker, database and model runtime require a compatible persistent origin. The existing Supabase project is intended for PostgreSQL and pgvector once access, schema isolation and credentials are verified. A static Pages upload alone is not a functioning full-stack deployment.
+Cloudflare will provide the public HTTPS entry point. The existing Python parser, durable worker, database and model runtime require a compatible persistent origin. The Supabase project has a private PostgreSQL schema, pgvector, restricted runtime role and versioned migrations. Application credentials and full backend connectivity still require configuration. A static Pages upload alone is not a functioning full-stack deployment.
 
 The prepared release contains `CLOUDFLARE-DEPLOY.md`, `VALIDATION.md`, `CLOUDFLARE-VALIDATION.md`, environment templates and Docker profiles. These will be available after the source upload. Never commit real environment files, database credentials, tunnel tokens, model caches or user documents.
 
