@@ -1,0 +1,45 @@
+SET LOCAL search_path = adaptiverag, extensions, pg_catalog;
+CREATE TABLE IF NOT EXISTS users(id varchar(36) PRIMARY KEY,email varchar(254) NOT NULL UNIQUE,name varchar(100) NOT NULL,password text NOT NULL,created double precision NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(token_hash varchar(64) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,csrf varchar(64) NOT NULL,expires double precision NOT NULL,last_seen double precision NOT NULL);
+CREATE TABLE IF NOT EXISTS documents(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,name varchar(255) NOT NULL,kind varchar(8) NOT NULL,size integer,sha256 varchar(64),status varchar(20) NOT NULL,error text,created double precision,chunks integer,revision text,current_version_id varchar(36));
+CREATE TABLE IF NOT EXISTS document_chunks(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,document_id varchar(36) NOT NULL REFERENCES documents(id) ON DELETE CASCADE,locator varchar(150),content text NOT NULL,embedding extensions.vector(384),ordinal integer,version_id varchar(36));
+CREATE TABLE IF NOT EXISTS conversations(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,title varchar(180),created double precision,updated double precision);
+CREATE TABLE IF NOT EXISTS messages(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,conversation_id varchar(36) NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,role varchar(15),content text,status varchar(20),sources json,claims json,scope json,trace json,created double precision,variant varchar(12));
+CREATE TABLE IF NOT EXISTS jobs(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind varchar(20),status varchar(20),payload json,stage varchar(50),progress integer,error text,result json,created double precision,updated double precision,lease varchar(36),attempt integer);
+CREATE TABLE IF NOT EXISTS evaluation_runs(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,name varchar(150),status varchar(20),manifest json,results json,created double precision);
+CREATE TABLE IF NOT EXISTS workspaces(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,name varchar(100) NOT NULL,created double precision NOT NULL);
+CREATE TABLE IF NOT EXISTS document_versions(id varchar(36) PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,document_id varchar(36) NOT NULL REFERENCES documents(id) ON DELETE CASCADE,sha256 varchar(64),revision text,status varchar(20) NOT NULL,created double precision NOT NULL,chunk_count integer NOT NULL);
+CREATE TABLE IF NOT EXISTS job_events(sequence serial PRIMARY KEY,owner varchar(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,job_id varchar(36) NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,payload json NOT NULL,created double precision NOT NULL);
+CREATE TABLE IF NOT EXISTS schema_revisions(version integer PRIMARY KEY);
+CREATE INDEX IF NOT EXISTS ix_sessions_owner ON sessions(owner);
+CREATE INDEX IF NOT EXISTS ix_sessions_expiry ON sessions(expires);
+CREATE INDEX IF NOT EXISTS ix_documents_owner_created ON documents(owner,created);
+CREATE INDEX IF NOT EXISTS ix_chunks_scope ON document_chunks(owner,document_id);
+CREATE INDEX IF NOT EXISTS ix_chunks_document_id ON document_chunks(document_id);
+CREATE INDEX IF NOT EXISTS ix_chunks_version ON document_chunks(owner,document_id,version_id);
+CREATE INDEX IF NOT EXISTS ix_chunk_fts ON document_chunks USING GIN(to_tsvector('english',content));
+CREATE INDEX IF NOT EXISTS ix_conversations_owner_updated ON conversations(owner,updated);
+CREATE INDEX IF NOT EXISTS ix_messages_owner ON messages(owner);
+CREATE INDEX IF NOT EXISTS ix_message_convo ON messages(conversation_id,created);
+CREATE INDEX IF NOT EXISTS ix_jobs_queue ON jobs(status,created);
+CREATE INDEX IF NOT EXISTS ix_jobs_owner_kind ON jobs(owner,kind);
+CREATE INDEX IF NOT EXISTS ix_evaluation_owner_created ON evaluation_runs(owner,created);
+CREATE INDEX IF NOT EXISTS ix_document_versions_owner ON document_versions(owner);
+CREATE INDEX IF NOT EXISTS ix_document_versions_document_id ON document_versions(document_id);
+CREATE INDEX IF NOT EXISTS ix_job_events_job_id ON job_events(job_id);
+CREATE INDEX IF NOT EXISTS ix_job_events_replay ON job_events(owner,job_id,sequence);
+CREATE OR REPLACE FUNCTION adaptiverag.adaptive_job_event() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog, adaptiverag AS $$
+BEGIN
+ IF TG_OP='UPDATE' THEN
+  IF ROW(OLD.status,OLD.stage,OLD.progress,OLD.error,OLD.result::text) IS NOT DISTINCT FROM ROW(NEW.status,NEW.stage,NEW.progress,NEW.error,NEW.result::text) THEN RETURN NEW; END IF;
+ END IF;
+ INSERT INTO adaptiverag.job_events(owner,job_id,payload,created) VALUES(NEW.owner,NEW.id,json_build_object('id',NEW.id,'kind',NEW.kind,'status',NEW.status,'stage',NEW.stage,'progress',NEW.progress,'error',NEW.error,'result',NEW.result,'created',NEW.created,'updated',NEW.updated),NEW.updated);
+ RETURN NEW;
+END $$;
+CREATE TRIGGER adaptive_job_event_trigger AFTER INSERT OR UPDATE ON adaptiverag.jobs FOR EACH ROW EXECUTE FUNCTION adaptiverag.adaptive_job_event();
+INSERT INTO schema_revisions(version) VALUES (3) ON CONFLICT DO NOTHING;
+DO $$ DECLARE t text; BEGIN FOREACH t IN ARRAY ARRAY['users','sessions','documents','document_chunks','conversations','messages','jobs','evaluation_runs','workspaces','document_versions','job_events','schema_revisions'] LOOP EXECUTE format('ALTER TABLE adaptiverag.%I ENABLE ROW LEVEL SECURITY',t); END LOOP; END $$;
+REVOKE ALL ON ALL TABLES IN SCHEMA adaptiverag FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA adaptiverag FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION adaptiverag.adaptive_job_event() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON SCHEMA adaptiverag FROM PUBLIC,anon,authenticated,service_role;
