@@ -8,7 +8,7 @@ A research-oriented document intelligence assistant that retrieves, compares and
 
 [Repository](https://github.com/Consqxeror/AdaptiveRAG) · [Local setup](README.local.md) · [Deployment](CLOUDFLARE-DEPLOY.md) · [Validation](VALIDATION.md)
 
-**[Original interface preview](https://adaptiverag-preview.pandeyabhi941.workers.dev/)** — the original frontend is deployed to Cloudflare. Authentication, uploads, and model inference are disabled until the real backend is hosted. The full application is not live. Cloudflare control-plane deployment and route are confirmed; independent public HTTP verification is pending.
+**[Live Cloud Edition](https://adaptiverag.pandeyabhi941.workers.dev/)** — working research workspace with Supabase Auth, private document storage, cited Workers AI answers and saved conversations. [Cloud Edition details](cloud-release/README.md). The separate [original interface preview](https://adaptiverag-preview.pandeyabhi941.workers.dev/) remains frontend-only.
 
 **Source release:** all 158 original archive files were SHA-256 checked and uploaded to `main` ([restore commit](https://github.com/Consqxeror/AdaptiveRAG/commit/97a9399d8fa9621370aa8d75abf1dd243006bc4e)). Existing database migrations and the historical text-only prototype were preserved.
 
@@ -21,7 +21,7 @@ A research-oriented document intelligence assistant that retrieves, compares and
 - Citation checks, structured claim verification and abstention in optional AI mode.
 - Pilot A/B/C/D evaluation and measured metrics; no fabricated benchmark results.
 
-## Architecture
+## Local Python architecture
 
 ```mermaid
 flowchart TD
@@ -57,7 +57,9 @@ Open http://127.0.0.1:8000/. Default mode provides real lexical evidence search 
 
 ## Deployment status
 
-The existing Supabase project is provisioned with a private schema and restricted runtime role. This release adds a managed-schema startup check and a Supabase Docker override; login credentials and actual PostgreSQL application connectivity remain pending. The original UI and Python code are preserved. The full original source is now published; `PUBLISH-GITHUB.cmd` is retained for reviewed local publishing. See [RESTORE-DEPLOY.md](RESTORE-DEPLOY.md) for the secure hosting path. The old TXT-only preview has been replaced at its public route by the original UI with a visible backend-unavailable notice. The historical prototype is retained in source only.
+The **Cloud Edition** is live on Cloudflare Workers with Supabase Auth and PostgreSQL-backed workspace records. The production Site URL and exact redirect URL were configured on 25 December 2026. A real browser test with an isolated, auto-confirmed QA account verified login, TXT upload/indexing, source selection, cited AI answer, conversation recovery and logout. The QA account and associated synthetic data were removed. The confirmation redirect now resolves to the live site; delivery and confirmation of a fresh email in an actual user's mailbox remain to be verified.
+
+The original Python/FastAPI architecture is preserved separately. Its PostgreSQL runtime, advanced embedding/reranking and research evaluation remain local or require backend hosting; the cloud edition currently uses keyword retrieval with Workers AI. See [RESTORE-DEPLOY.md](RESTORE-DEPLOY.md) for the original Python hosting route.
 
 ## Project layout
 
@@ -70,6 +72,9 @@ The existing Supabase project is provisioned with a private schema and restricte
 
 ## Validation and security
 
+**Cloud Edition:** [live validation details](cloud-release/README.md). A limited end-to-end smoke test passed; a full external security review and all research features are not claimed.
+
+**Local Python edition:** 
 This is a local release candidate, not a production-certified release. A fresh Python regression run reported 69 passed in 32.35 seconds, but the test process did not exit within the tool timeout. The original frontend preview is not an end-to-end test. Real model inference, PostgreSQL runtime, full React build, browser tests and external security review remain pending. Read [validation](VALIDATION.md) and [Cloudflare validation](CLOUDFLARE-VALIDATION.md) before deployment. Never commit filled environment files, real credentials, model caches or user documents. Keep initial public origin access restricted until security and abuse controls have been verified.
 
 ---
