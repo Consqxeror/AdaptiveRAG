@@ -8,7 +8,9 @@ A research-oriented document intelligence assistant that retrieves, compares and
 
 [Repository](https://github.com/Consqxeror/AdaptiveRAG) · [Local setup](README.local.md) · [Deployment](CLOUDFLARE-DEPLOY.md) · [Validation](VALIDATION.md)
 
-**Live original application:** deployment pending. The prior TXT-only cloud preview is a separate prototype, not this application. See [restore and deployment guide](RESTORE-DEPLOY.md).
+**[Original interface preview](https://adaptiverag-preview.pandeyabhi941.workers.dev/)** — the original frontend is deployed to Cloudflare. Authentication, uploads, and model inference are disabled until the real backend is hosted. The full application is not live. Cloudflare control-plane deployment and route are confirmed; independent public HTTP verification is pending.
+
+**Source release:** all 158 original archive files were SHA-256 checked and uploaded to `main` ([restore commit](https://github.com/Consqxeror/AdaptiveRAG/commit/97a9399d8fa9621370aa8d75abf1dd243006bc4e)). Existing database migrations and the historical text-only prototype were preserved.
 
 ## Features
 
@@ -55,7 +57,7 @@ Open http://127.0.0.1:8000/. Default mode provides real lexical evidence search 
 
 ## Deployment status
 
-The existing Supabase project is provisioned with a private schema and restricted runtime role. This release adds a managed-schema startup check and a Supabase Docker override; login credentials and actual PostgreSQL application connectivity remain pending. The original UI and Python code are preserved. Run `PUBLISH-GITHUB.cmd` to review and publish the source to the existing repository. See [RESTORE-DEPLOY.md](RESTORE-DEPLOY.md) for the secure hosting path. The old TXT-only preview is not the full application.
+The existing Supabase project is provisioned with a private schema and restricted runtime role. This release adds a managed-schema startup check and a Supabase Docker override; login credentials and actual PostgreSQL application connectivity remain pending. The original UI and Python code are preserved. The full original source is now published; `PUBLISH-GITHUB.cmd` is retained for reviewed local publishing. See [RESTORE-DEPLOY.md](RESTORE-DEPLOY.md) for the secure hosting path. The old TXT-only preview has been replaced at its public route by the original UI with a visible backend-unavailable notice. The historical prototype is retained in source only.
 
 ## Project layout
 
@@ -68,7 +70,7 @@ The existing Supabase project is provisioned with a private schema and restricte
 
 ## Validation and security
 
-This is a local release candidate, not a production-certified release. Real model inference, PostgreSQL runtime, full React build, browser tests and external security review remain pending. Read [validation](VALIDATION.md) and [Cloudflare validation](CLOUDFLARE-VALIDATION.md) before deployment. Never commit filled environment files, real credentials, model caches or user documents. Keep initial public origin access restricted until security and abuse controls have been verified.
+This is a local release candidate, not a production-certified release. A fresh Python regression run reported 69 passed in 32.35 seconds, but the test process did not exit within the tool timeout. The original frontend preview is not an end-to-end test. Real model inference, PostgreSQL runtime, full React build, browser tests and external security review remain pending. Read [validation](VALIDATION.md) and [Cloudflare validation](CLOUDFLARE-VALIDATION.md) before deployment. Never commit filled environment files, real credentials, model caches or user documents. Keep initial public origin access restricted until security and abuse controls have been verified.
 
 ---
 **AdaptiveRAG** · Evidence-first document intelligence
