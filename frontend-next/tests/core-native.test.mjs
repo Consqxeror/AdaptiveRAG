@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateQuestion,validateFile,evaluationQuestions,percent,terminal,id,ready,record,list} from '../src/features/workspace/contracts.ts';
+test('chat scope and question validation',()=>{assert.equal(validateQuestion('valid question',['a']), '');assert.ok(validateQuestion(' ',['a']));assert.ok(validateQuestion('valid question',[]));assert.ok(validateQuestion('valid question',['a','a']));});
+test('comparison requires two to five unique sources',()=>{assert.ok(validateQuestion('compare',['a'],true));assert.equal(validateQuestion('compare',['a','b'],true),'');assert.ok(validateQuestion('compare',['a','b','c','d','e','f'],true));});
+test('file limits and extension checks',()=>{assert.equal(validateFile('sample.PDF',100),'');assert.ok(validateFile('x.exe',50));assert.ok(validateFile('x.txt',0));assert.ok(validateFile('x.docx',26*1024*1024));});
+test('evaluation labels must reference selected documents',()=>{assert.deepEqual(evaluationQuestions('[{"question":"Question?","answerable":true,"relevant_document_ids":["a"]}]',['a']),[{question:'Question?',answerable:true,relevant_document_ids:['a']}]);assert.throws(()=>evaluationQuestions('[{"question":"Question?","relevant_document_ids":["b"]}]',['a']));assert.throws(()=>evaluationQuestions('[]',['a']));});
+test('metrics missing versus zero and terminal jobs',()=>{assert.equal(percent(null),'N/A');assert.equal(percent(0),'0.0%');assert.equal(percent(.75),'75.0%');assert.equal(terminal('cancelled'),true);assert.equal(terminal('running'),false);});
+test('untrusted response validation and ready filtering',()=>{assert.throws(()=>id('../other'));assert.throws(()=>record([]));assert.throws(()=>list({}));assert.deepEqual(list(null),[]);assert.deepEqual(ready([{id:'a',status:'ready'},{id:'b',status:'failed'}]),[{id:'a',status:'ready'}]);});

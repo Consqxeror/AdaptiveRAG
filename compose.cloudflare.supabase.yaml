@@ -1,0 +1,12 @@
+# Combine with compose.cloudflare.yaml ONLY (and optionally the AI override).
+# Keep uploads on the origin's persistent private volume; Supabase stores SQL records.
+services:
+  app:
+    build:
+      args:
+        INSTALL_DB: '1'
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the dedicated Supabase runtime connection URL privately}
+      DB_MANAGED_SCHEMA: adaptiverag
+    volumes:
+      - ${SUPABASE_CA_FILE:?Set the local Supabase CA file path}:/app/supabase-ca.crt:ro

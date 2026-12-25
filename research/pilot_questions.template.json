@@ -1,0 +1,5 @@
+[
+  {"question":"What is the minimum attendance in each policy?", "relevant_document_ids":["REPLACE_WITH_POLICY_A_DOCUMENT_ID","REPLACE_WITH_POLICY_B_DOCUMENT_ID"], "answerable":true},
+  {"question":"What types of final assessment are described?", "relevant_document_ids":["REPLACE_WITH_POLICY_A_DOCUMENT_ID","REPLACE_WITH_POLICY_B_DOCUMENT_ID"], "answerable":true},
+  {"question":"What is the scholarship amount?", "relevant_document_ids":[], "answerable":false}
+]

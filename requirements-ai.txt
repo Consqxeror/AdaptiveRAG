@@ -1,0 +1,4 @@
+-r requirements-db.txt
+sentence-transformers>=3.4,<6
+numpy>=1.26,<3
+huggingface-hub>=0.26,<2

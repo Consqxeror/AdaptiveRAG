@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {validateAuth} from '../src/features/auth/validation.ts';
+const valid={name:'Ada',email:'ada@example.com',password:'TestPassword!123'};
+test('valid sign-in and registration accepted',()=>{assert.equal(validateAuth(valid,true),null);assert.equal(validateAuth({...valid,name:''},false),null);});
+test('registration rejects blank name and short password',()=>{assert.match(validateAuth({...valid,name:'  '},true),/name/);assert.match(validateAuth({...valid,password:'short'},true),/password/);});
+test('invalid email and empty login password rejected',()=>{assert.match(validateAuth({...valid,email:'bad'},false),/email/);assert.match(validateAuth({...valid,password:''},false),/password/);});
+import {submitAuth,signOut} from '../src/features/auth/actions.ts';
+test('login posts correct server contract without persisting credentials',async t=>{t.mock.method(globalThis,'fetch',async(path,options)=>{assert.equal(path,'/api/v1/auth/login');assert.equal(options.credentials,'same-origin');assert.deepEqual(JSON.parse(options.body),{email:valid.email,password:valid.password});return Response.json({id:'a'});});assert.deepEqual(await submitAuth(false,valid),{id:'a'});});
+test('sign-out reads server CSRF then revokes session',async t=>{let calls=0;t.mock.method(globalThis,'fetch',async(path,options)=>{calls++;if(calls===1){assert.equal(path,'/api/v1/auth/me');return Response.json({csrf:'example-token'});}assert.equal(path,'/api/v1/auth/logout');assert.equal(options.method,'POST');assert.equal(options.headers['X-CSRF-Token'],'example-token');return Response.json({ok:true});});await signOut();assert.equal(calls,2);});
+test('sign-out rejects malformed CSRF response and never sends mutation',async t=>{let calls=0;t.mock.method(globalThis,'fetch',async()=>{calls++;return Response.json({csrf:42});});await assert.rejects(signOut(),/Session validation failed/);assert.equal(calls,1);});

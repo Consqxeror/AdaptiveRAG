@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readApi, ApiError} from '../src/lib/api/client.ts';
+import {parseProfile, parseDocuments, parseConversations} from '../src/types/domain.ts';
+import {parseTheme, resolveTheme} from '../src/app/theme.ts';
+test('theme validation and system resolution',()=>{assert.equal(parseTheme('invalid'),'system');assert.equal(resolveTheme('system',true),'dark');assert.equal(resolveTheme('system',false),'light');assert.equal(resolveTheme('light',true),'light');});
+test('profile parser strips csrf and unknown fields',()=>{assert.deepEqual(parseProfile({id:'one',name:'Ada',email:'ada@example.test',csrf:'secret'}),{id:'one',name:'Ada',email:'ada@example.test'});assert.throws(()=>parseProfile(null));});
+test('document contracts validate arrays and chunk counts',()=>{assert.deepEqual(parseDocuments([{id:'d',name:'x',kind:'txt',status:'ready',chunks:2,owner:'private'}]),[{id:'d',name:'x',kind:'txt',status:'ready',chunks:2}]);assert.throws(()=>parseDocuments({}));assert.throws(()=>parseDocuments([{id:'d',name:'x',kind:'txt',status:'ready',chunks:-1}]));});
+test('history contract handles untitled records',()=>{assert.deepEqual(parseConversations([{id:'c',title:null}]),[{id:'c',title:'Untitled conversation'}]);assert.throws(()=>parseConversations([null]));});
+test('private API sends same-origin uncached reads',async t=>{t.mock.method(globalThis,'fetch',async(path,options)=>{assert.equal(path,'/api/v1/auth/me');assert.equal(options.credentials,'same-origin');assert.equal(options.cache,'no-store');return Response.json({id:'a'});});assert.deepEqual(await readApi('/auth/me'),{id:'a'});await assert.rejects(readApi('//example.com'),/Invalid API path/);});
+test('unauthorized API is not a successful response',async t=>{t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:401}));await assert.rejects(readApi('/documents'),error=>error instanceof ApiError&&error.status===401);});

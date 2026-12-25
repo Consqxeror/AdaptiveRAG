@@ -1,0 +1,48 @@
+# Standalone full-stack HTTPS publishing through a remotely managed Cloudflare Tunnel.
+# Run with --env-file .env.cloudflare. No public origin ports are exposed.
+services:
+  app:
+    build:
+      context: .
+    command: [python, -m, uvicorn, 'backend.main:app', --host, '0.0.0.0', --port, '8000', --no-access-log, --no-proxy-headers]
+    environment:
+      APP_ENV: production
+      APP_ORIGIN: ${APP_ORIGIN:?Set your exact HTTPS public hostname}
+      DATA_DIR: /app/data
+      RAG_MODE: extractive
+      RUN_WORKER: '1'
+      CF_TUNNEL_PROXY_IP: ${CF_TUNNEL_PROXY_IP:-172.30.93.2}
+    volumes:
+      - cloudflare_data:/app/data
+    networks: [tunnel_edge, backend]
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    cap_drop: ['ALL']
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import os,urllib.request,urllib.parse; r=urllib.request.Request("http://127.0.0.1:8000/api/v1/health/ready",headers={"Host":urllib.parse.urlsplit(os.environ["APP_ORIGIN"]).netloc}); urllib.request.urlopen(r,timeout=3)']
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    command: [tunnel, --no-autoupdate, run]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set your Cloudflare Tunnel token privately}
+    networks:
+      tunnel_edge:
+        ipv4_address: ${CF_TUNNEL_PROXY_IP:-172.30.93.2}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt: ['no-new-privileges:true']
+    cap_drop: ['ALL']
+networks:
+  tunnel_edge:
+    ipam:
+      config:
+        - subnet: ${CF_TUNNEL_SUBNET:-172.30.93.0/24}
+  backend:
+volumes:
+  cloudflare_data:

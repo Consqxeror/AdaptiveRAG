@@ -1,0 +1,30 @@
+# Optional override: use with compose.cloudflare.yaml, a separate project name and fresh volumes.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: adaptiverag
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong unique PostgreSQL password}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set a strong unique app password (hex recommended)}
+    volumes:
+      - cloudflare_pg:/var/lib/postgresql/data
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d adaptiverag']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  app:
+    build:
+      args:
+        INSTALL_DB: '1'
+    environment:
+      DATABASE_URL: postgresql+psycopg://adaptive:${APP_DB_PASSWORD:?Set app password}@postgres:5432/adaptiverag
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  cloudflare_pg:

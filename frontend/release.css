@@ -1,0 +1,27 @@
+/* Final polish — calm, high-contrast surfaces; no external fonts or trackers. */
+:root { --release-focus:#a5b4fc; }
+html[data-theme=light] { --release-focus:#4338ca; }
+html { scroll-padding-top:80px; }
+body { text-rendering:optimizeLegibility; }
+:where(button,a,input,textarea,select,summary):focus-visible { outline:2px solid var(--release-focus);outline-offset:3px; }
+:where(input,textarea,select) { min-width:0;max-width:100%; }
+:where(.card,.source-card,.message,.file-title,.product-chat,.product-visual) { min-width:0;overflow-wrap:anywhere; }
+:where(.source-card blockquote,.message pre) { white-space:pre-wrap;overflow-wrap:anywhere; }
+.marketing-hero h1 { text-wrap:balance; }
+.marketing-hero p { text-wrap:pretty; }
+.marketing-hero .primary,.marketing-start { box-shadow:none; }
+.marketing-kicker { flex-wrap:wrap; }
+.product-visual { isolation:isolate; }
+button:disabled { opacity:.65; }
+.file-table { max-width:100%;overflow-x:auto; }
+#dialog { max-height:calc(100dvh - 32px);width:min(660px,calc(100vw - 24px));overflow:auto;overscroll-behavior:contain; }
+#dialog::backdrop { background:rgb(4 9 18 / .72); }
+#toast { max-width:calc(100vw - 24px);overflow-wrap:anywhere; }
+progress { accent-color:var(--button);max-width:100%; }
+@media(max-width:600px){
+  button:not(.small),.btn,summary { min-height:44px; }
+  input:not([type=checkbox]),textarea,select { font-size:16px; }
+  .card { padding:16px; }
+  .marketing-hero h1 { overflow-wrap:normal; }
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}}

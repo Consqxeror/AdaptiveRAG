@@ -1,0 +1,63 @@
+# Standalone local PostgreSQL profile. Does not require model downloads.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: adaptiverag
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d adaptiverag']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  migrate:
+    build: &build
+      context: .
+      args:
+        INSTALL_DB: '1'
+    command: [python, -m, backend.migrations]
+    environment: &appenv
+      DATA_DIR: /app/data
+      RAG_MODE: extractive
+      APP_ORIGIN: http://127.0.0.1:8000
+      RUN_WORKER: '0'
+      DATABASE_URL: postgresql+psycopg://adaptive:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}@postgres:5432/adaptiverag
+    volumes:
+      - files:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+  app:
+    build: *build
+    environment: *appenv
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - files:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/v1/health/ready")']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    build: *build
+    command: [python, -m, backend.worker]
+    environment: *appenv
+    volumes:
+      - files:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+volumes:
+  pgdata:
+  files:

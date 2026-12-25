@@ -1,0 +1,16 @@
+{
+  "runtime": "SQLite / extractive; no AI inference",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "browser": "not verified: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:55143/",
+  "readiness_probe": {
+    "n": 40,
+    "p50_ms": 1.27,
+    "p95_ms": 2.73,
+    "method": "sequential warm HTTP requests, no concurrent load"
+  },
+  "one_txt_ingest_ms": 1308.31,
+  "one_evidence_query_ms": 437.9,
+  "restore": "fresh isolated server; login, original bytes, saved citations passed",
+  "smoke": "passed"
+}
